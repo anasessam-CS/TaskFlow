@@ -29,6 +29,19 @@ $counts = array_fill_keys(STATUSES, 0);
 foreach ($tasks as $task) {
     $counts[$task['status']]++;
 }
+$searchEnabled = $visibility['show_tasks'] && ($visibility['show_search'] ?? false);
+$query = $searchEnabled && is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
+if (!preg_match('/^.{0,120}$/usD', $query)) {
+    $query = '';
+}
+$visibleTasks = $tasks;
+if ($query !== '') {
+    $pattern = '/' . preg_quote($query, '/') . '/iu';
+    $visibleTasks = array_filter($tasks, static function (array $task) use ($pattern, $visibility): bool {
+        return preg_match($pattern, $task['title']) === 1
+            || ($visibility['show_description'] && preg_match($pattern, $task['description']) === 1);
+    });
+}
 $name = $_SESSION['auth']['name'];
 pageStart('Dashboard');
 ?>
@@ -67,12 +80,29 @@ pageStart('Dashboard');
     <?php endif; ?>
     <?php if ($visibility['show_tasks']): ?>
     <section class="tasks" aria-labelledby="tasks-title">
-        <div class="tasks-heading"><h2 id="tasks-title">Your tasks</h2></div>
-        <?php if (!$tasks): ?>
+        <div class="tasks-heading">
+            <h2 id="tasks-title">Your tasks</h2>
+            <?php if ($searchEnabled): ?>
+                <form class="task-search" method="get" action="dashboard.php" role="search" aria-label="Task search">
+                    <label class="task-search-field">
+                        Search tasks
+                        <input type="search" name="q" maxlength="120" value="<?= escape($query) ?>" placeholder="<?= $visibility['show_description'] ? 'Title or description' : 'Title' ?>">
+                    </label>
+                    <button class="button secondary">Search</button>
+                    <?php if ($query !== ''): ?><a class="button secondary" href="dashboard.php">Clear</a><?php endif; ?>
+                </form>
+                <?php if ($query !== ''): ?>
+                    <p class="muted"><?= count($visibleTasks) ?> matching <?= count($visibleTasks) === 1 ? 'task' : 'tasks' ?></p>
+                <?php endif; ?>
+            <?php endif; ?>
+        </div>
+        <?php if ($query !== '' && !$visibleTasks): ?>
+            <div class="empty"><h3>No matching tasks</h3><p class="muted">Try a different search term.</p></div>
+        <?php elseif (!$tasks): ?>
             <div class="empty"><span class="brand-mark" aria-hidden="true">✓</span><h3>No tasks yet</h3><?php if ($visibility['show_create']): ?><p class="muted">Add your first task to get started.</p><?php endif; ?></div>
         <?php else: ?>
             <ul class="task-list">
-            <?php foreach ($tasks as $task): ?>
+            <?php foreach ($visibleTasks as $task): ?>
                 <li class="task-row" data-task-id="<?= escape($task['id']) ?>">
                     <div class="task-info">
                         <h3><?= escape($task['title']) ?></h3>

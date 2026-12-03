@@ -4,6 +4,7 @@ declare(strict_types=1);
 const DASHBOARD_OPTIONS = [
     'show_stats' => 'Statistics cards',
     'show_tasks' => 'Task list',
+    'show_search' => 'Task search',
     'show_create' => 'New task button',
     'show_edit' => 'Edit buttons',
     'show_delete' => 'Delete buttons',
@@ -15,7 +16,9 @@ const DASHBOARD_OPTIONS = [
 function dashboardSettings(string $token): array
 {
     [$status, $data] = supabase('GET', '/rest/v1/rpc/taskflow_dashboard', null, $token);
+    // Search becomes available once its visibility setting has been migrated.
     $defaults = array_fill_keys(array_keys(DASHBOARD_OPTIONS), true);
+    unset($defaults['show_search']);
     if ($status === 404 && ($data['code'] ?? null) === 'PGRST202') {
         // Existing installations can continue using tasks before the admin migration.
         return ['is_admin' => false, 'visibility' => $defaults];

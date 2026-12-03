@@ -5,6 +5,7 @@ The admin dashboard lists registered Supabase Auth accounts, including accounts 
 ## Set up an administrator
 
 1. In the existing TaskFlow Supabase project, open **SQL Editor** and run [001_admin_dashboard.sql](../database/migrations/001_admin_dashboard.sql). For a new project, run [schema.sql](../database/schema.sql) first.
+   Then run [002_task_search.sql](../database/migrations/002_task_search.sql) to add the **Task search** switch.
 2. Under **Authentication → Users**, copy the UID of the existing account that should administer TaskFlow.
 3. In **SQL Editor**, replace the placeholder below with that account's UID and run the statement.
 
@@ -26,3 +27,9 @@ on conflict (user_id) do nothing;
 Visibility applies to the dashboard display. Users retain their existing permissions to manage their own tasks. The **Quick status selector** switch hides the dashboard control and leaves the current status visible as text. An administrator can change the display even when the task list is hidden.
 
 Database membership is managed in Supabase SQL Editor. To remove an administrator's access, delete their UID from `taskflow_private.admins`. The account and its tasks remain available to the user.
+
+## Test task search
+
+1. With **Task list** and **Task search** enabled, search for part of a task title or a word in a visible description. Check that only matching tasks appear and the dashboard totals stay the same.
+2. Search for a missing term, then click **Clear**. Verify the empty result message and the restored list.
+3. Turn off **Task search** and refresh the user dashboard. Verify that the search is hidden and a previously bookmarked search shows the full task list.

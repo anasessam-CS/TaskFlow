@@ -107,3 +107,6 @@ select { appearance: none; padding-right: 2rem; background-image: linear-gradien
 .account-table td { overflow-wrap: anywhere; }
 .admin-message, .admin-pagination { padding: 1.2rem; }
 .admin-pagination { display: flex; gap: .5rem; }
+.task-search { display: flex; align-items: end; flex-wrap: wrap; gap: .5rem; margin-top: .65rem; }
+.task-search-field { flex: 1 1 13rem; max-width: 24rem; min-width: 0; }
+.task-search-field input { min-height: 2.65rem; }

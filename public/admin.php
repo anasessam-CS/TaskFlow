@@ -16,9 +16,10 @@ try {
         http_response_code(403);
         exit('Administrator access required.');
     }
+    $options = array_intersect_key(DASHBOARD_OPTIONS, $settings['visibility']);
     if ($isPost) {
         $visibility = [];
-        foreach (DASHBOARD_OPTIONS as $option => $label) {
+        foreach (array_keys($options) as $option) {
             $visibility[$option] = field($option) === '1';
         }
         [$status, $result] = supabase('POST', '/rest/v1/rpc/taskflow_save_dashboard', [
@@ -72,7 +73,7 @@ pageStart('Admin dashboard');
         <form method="post" action="admin.php" class="form-stack">
             <?php csrfInput(); ?>
             <div class="admin-options">
-                <?php foreach (DASHBOARD_OPTIONS as $option => $label): ?>
+                <?php foreach ($options as $option => $label): ?>
                     <label class="admin-option">
                         <input type="checkbox" name="<?= escape($option) ?>" value="1" <?= $settings['visibility'][$option] ? 'checked' : '' ?>>
                         <?= escape($label) ?>

@@ -8,6 +8,7 @@ TaskFlow is a responsive web application for organizing daily tasks, setting due
 
 - Register, sign in, and sign out with Supabase Auth.
 - Create, edit, and delete tasks with an optional description and due date.
+- Search your own tasks by title or visible description.
 - Move tasks between **Pending**, **In Progress**, and **Completed**.
 - See task totals and individual status counts on a dashboard that adapts to desktop and mobile screens.
 - Access only the tasks associated with your account.
