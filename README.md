@@ -100,3 +100,7 @@ On Bash, set the same variables with `export` before running Maven. Tests that r
 ## Screenshots and demo
 
 [Sign in](docs/screenshots/01-login.png) · [Registration](docs/screenshots/02-registration.png) · [Edit a task](docs/screenshots/04-edit-task-sample.png) · [Mobile dashboard](docs/screenshots/05-mobile-dashboard-sample.png) · [University demo guide](docs/demo.md)
+
+## Deploy on Render
+
+A Dockerfile and a Blueprint are available for hosting the PHP application on Render's Free web service plan. [Deployment instructions](docs/render.md)

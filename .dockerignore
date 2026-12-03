@@ -1,0 +1,10 @@
+*
+!Dockerfile
+!public/
+!public/**
+!views/
+!views/**
+!config/
+!config/bootstrap.php
+!config/dashboard.php
+!config/supabase.php
