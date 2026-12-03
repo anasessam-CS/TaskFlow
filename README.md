@@ -95,7 +95,8 @@ On Bash, set the same variables with `export` before running Maven. Tests that r
 | --- | --- | --- |
 | *Anas Essam Mohamed* | *Team Leader* | *https://github.com/anasessam-CS* |
 | *Marco Magdy Nessim* | *Team Member* | *https://github.com/marco94-cyber* |
-| *Abanoub Bahaa Nabil* | *Team Leader* | *https://github.com/bahaabebo11108-wq* |
+| *Abanoub Bahaa Nabil* | *Team Member* | *https://github.com/bahaabebo11108-wq* |
+| *Mohamed Abdou Hussein* | *Team Member* | ** |
 
 ## Screenshots and demo
 
