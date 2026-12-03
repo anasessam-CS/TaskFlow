@@ -11,6 +11,7 @@ TaskFlow is a responsive web application for organizing daily tasks, setting due
 - Move tasks between **Pending**, **In Progress**, and **Completed**.
 - See task totals and individual status counts on a dashboard that adapts to desktop and mobile screens.
 - Access only the tasks associated with your account.
+- Configure dashboard visibility and review registered accounts from an administrator-only panel. [Administrator setup](docs/admin.md)
 
 ## Technology stack
 
@@ -36,7 +37,7 @@ Use PHP 8.1 or later with the cURL extension enabled. On Windows, XAMPP provides
 ### 2. Set up Supabase
 
 1. Create a Supabase project with the Data API enabled.
-2. Open **SQL Editor**, paste the contents of [database/schema.sql](database/schema.sql), and run it once on the new project.
+2. Open **SQL Editor**, paste the contents of [database/schema.sql](database/schema.sql), and run it once on the new project. To enable the admin dashboard, run the [admin migration](database/migrations/001_admin_dashboard.sql) and assign an administrator as described in the [admin guide](docs/admin.md).
 3. Under **Authentication → URL Configuration**, set **Site URL** to `http://127.0.0.1:8000`.
 4. Copy the **Project URL** and the **Publishable key** beginning with `sb_publishable_`. For email confirmation, configure a mail provider that can deliver to your test recipients.
 

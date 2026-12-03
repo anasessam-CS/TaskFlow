@@ -93,3 +93,17 @@ select { appearance: none; padding-right: 2rem; background-image: linear-gradien
 @media (max-width: 400px) {
     .form-columns { grid-template-columns: 1fr; }
 }
+.topbar-actions { display: flex; align-items: center; justify-content: end; flex-wrap: wrap; gap: .5rem; }
+.topbar-inner { gap: .5rem; padding-block: .5rem; }
+.status-label { display: inline-flex; align-items: center; padding: .5rem .7rem; border-radius: .65rem; }
+.admin-section { margin-top: 1.5rem; }
+.admin-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .65rem; }
+.admin-option { display: flex; align-items: center; gap: .6rem; padding: .7rem .8rem; border: 1px solid var(--border); border-radius: .65rem; }
+.admin-option input { width: 1rem; height: 1rem; accent-color: var(--purple); }
+.account-table-wrap { overflow-x: auto; }
+.account-table { border-collapse: collapse; width: 100%; text-align: left; }
+.account-table th, .account-table td { padding: .75rem 1.2rem; border-bottom: 1px solid var(--border); }
+.account-table th { color: var(--muted); font-size: .875rem; white-space: nowrap; }
+.account-table td { overflow-wrap: anywhere; }
+.admin-message, .admin-pagination { padding: 1.2rem; }
+.admin-pagination { display: flex; gap: .5rem; }
