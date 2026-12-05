@@ -110,3 +110,24 @@ select { appearance: none; padding-right: 2rem; background-image: linear-gradien
 .task-search { display: flex; align-items: end; flex-wrap: wrap; gap: .5rem; margin-top: .65rem; }
 .task-search-field { flex: 1 1 13rem; max-width: 24rem; min-width: 0; }
 .task-search-field input { min-height: 2.65rem; }
+
+.workspace-page { max-width: 88rem; }
+.workspace-inline, .workspace-member, .workspace-move { display: flex; flex-wrap: wrap; align-items: end; gap: .55rem; }
+.workspace-inline > label { flex: 1 1 12rem; max-width: 23rem; }
+.workspace-inline.editor-card, .workspace-group { margin-top: 1rem; }
+.workspace-member { align-items: center; margin-top: .75rem; overflow-wrap: anywhere; }
+.workspace-group summary, .workspace-list summary { cursor: pointer; font-weight: 650; }
+.workspace-boards { display: flex; flex-wrap: wrap; gap: .6rem; margin: .65rem 0; }
+.workspace-board-link { min-width: 10rem; display: block; color: #492970; background: #eee6fe; border-radius: .65rem; padding: .85rem; font-weight: 700; }
+.workspace-columns { display: flex; align-items: flex-start; gap: .8rem; overflow-x: auto; padding: .2rem .2rem .85rem; margin-top: 1.25rem; scroll-snap-type: x proximity; }
+.workspace-list { flex: 0 0 min(17rem, 82%); min-width: 0; border-radius: .8rem; padding: .85rem; background: #eee9f8; scroll-snap-align: start; }
+.workspace-list h2 { overflow-wrap: anywhere; margin-bottom: .35rem; }
+.workspace-list .form-stack { margin-top: .6rem; gap: .55rem; }
+.workspace-list textarea { width: 100%; }
+.workspace-card { margin-top: .7rem; background: white; padding: .75rem; border-radius: .65rem; border: 1px solid var(--border); }
+.workspace-card h3, .workspace-description { overflow-wrap: anywhere; }
+.workspace-description { white-space: pre-wrap; color: var(--muted); }
+.workspace-card details, .workspace-add-card, .workspace-move, .workspace-delete { margin-top: .55rem; }
+.workspace-move > label { flex: 1 1 7rem; min-width: 0; }
+.workspace-move select { width: 100%; }
+.workspace-new-list { border: 1px dashed var(--border); background: transparent; }

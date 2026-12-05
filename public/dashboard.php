@@ -49,6 +49,7 @@ pageStart('Dashboard');
     <div class="container topbar-inner">
         <a href="dashboard.php" class="brand-link"><?php brand(); ?></a>
         <div class="topbar-actions">
+        <a class="button secondary" href="workspaces.php">Workspaces</a>
         <?php if ($isAdmin): ?><a class="button secondary" href="admin.php">Admin dashboard</a><?php endif; ?>
         <form action="logout.php" method="post">
             <?php csrfInput(); ?>

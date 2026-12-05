@@ -107,3 +107,7 @@ On Bash, set the same variables with `export` before running Maven. Tests that r
 ## Screenshots and demo
 
 [Sign in](docs/screenshots/01-login.png) · [Registration](docs/screenshots/02-registration.png) · [Edit a task](docs/screenshots/04-edit-task-sample.png) · [Mobile dashboard](docs/screenshots/05-mobile-dashboard-sample.png) · [University demo guide](docs/demo.md)
+
+## Shared workspaces
+
+Create workspaces and Kanban boards, organize cards in lists, and share individual boards with confirmed TaskFlow users. Apply migration 003 to enable the feature. [Workspace setup and verification](docs/workspaces.md)
