@@ -45,24 +45,11 @@ if ($query !== '') {
 $name = $_SESSION['auth']['name'];
 pageStart('Dashboard');
 ?>
-<header class="topbar">
-    <div class="container topbar-inner">
-        <a href="dashboard.php" class="brand-link"><?php brand(); ?></a>
-        <div class="topbar-actions">
-        <a class="button secondary" href="workspaces.php">Workspaces</a>
-        <?php if ($isAdmin): ?><a class="button secondary" href="admin.php">Admin dashboard</a><?php endif; ?>
-        <form action="logout.php" method="post">
-            <?php csrfInput(); ?>
-            <button class="button secondary">Sign out</button>
-        </form>
-        </div>
-    </div>
-</header>
-<main class="container dashboard">
+<?php appHeader('tasks', $isAdmin); ?>
+<main id="main-content" tabindex="-1" class="container dashboard">
     <div class="page-heading">
         <div>
             <h1><?= $name === '' ? 'Your dashboard' : 'Welcome, ' . escape($name) ?></h1>
-            <p class="muted">Track your work and see what needs your attention.</p>
         </div>
         <?php if ($visibility['show_create']): ?>
             <a class="button primary" href="task.php"><span aria-hidden="true">＋</span> New task</a>
@@ -82,7 +69,7 @@ pageStart('Dashboard');
     <?php if ($visibility['show_tasks']): ?>
     <section class="tasks" aria-labelledby="tasks-title">
         <div class="tasks-heading">
-            <h2 id="tasks-title">Your tasks</h2>
+            <h2 id="tasks-title">Task list</h2>
             <?php if ($searchEnabled): ?>
                 <form class="task-search" method="get" action="dashboard.php" role="search" aria-label="Task search">
                     <label class="task-search-field">

@@ -58,13 +58,8 @@ try {
 
 pageStart('Admin dashboard');
 ?>
-<header class="topbar">
-    <div class="container topbar-inner">
-        <a href="dashboard.php" class="brand-link"><?php brand(); ?></a>
-        <a href="dashboard.php" class="button secondary">User dashboard</a>
-    </div>
-</header>
-<main class="container dashboard">
+<?php appHeader('admin', true); ?>
+<main id="main-content" tabindex="-1" class="container dashboard">
     <h1>Admin dashboard</h1>
     <?php showFlash(); ?>
     <section class="editor-card admin-section" aria-labelledby="visibility-title">

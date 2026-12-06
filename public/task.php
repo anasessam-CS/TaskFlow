@@ -28,13 +28,10 @@ if ($input && $input['id'] === $id) {
 $title = $editing ? 'Edit task' : 'New task';
 pageStart($title);
 ?>
-<header class="topbar"><div class="container topbar-inner">
-    <a href="dashboard.php" class="brand-link"><?php brand(); ?></a>
-    <a href="dashboard.php" class="button secondary">Dashboard</a>
-</div></header>
-<main class="container editor">
+<?php appHeader('tasks'); ?>
+<main id="main-content" tabindex="-1" class="container editor">
     <h1><?= escape($title) ?></h1>
-    <p class="muted">Give your task a title and set its status.</p>
+
     <?php showFlash(); ?>
     <form method="post" action="api/tasks.php" class="form-stack editor-card">
         <?php csrfInput(); ?>

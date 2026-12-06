@@ -65,7 +65,8 @@ function showFlash(): void
     $notice = $_SESSION['flash'] ?? null;
     unset($_SESSION['flash']);
     if ($notice) {
-        echo '<p class="notice ' . escape($notice['kind']) . '" role="status">'
+        $role = $notice['kind'] === 'error' ? 'alert' : 'status';
+        echo '<p class="notice ' . escape($notice['kind']) . '" role="' . $role . '">'
             . escape($notice['message']) . '</p>';
     }
 }

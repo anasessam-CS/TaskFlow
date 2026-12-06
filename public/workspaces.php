@@ -104,16 +104,8 @@ function workspaceInputs(string $operation, array $values = []): void
 
 pageStart($board['name'] ?? 'Workspaces');
 ?>
-<header class="topbar">
-    <div class="container topbar-inner">
-        <a href="dashboard.php" class="brand-link"><?php brand(); ?></a>
-        <div class="topbar-actions">
-            <a class="button secondary" href="dashboard.php">My tasks</a>
-            <?php if ($board): ?><a class="button secondary" href="workspaces.php">Workspaces</a><?php endif; ?>
-        </div>
-    </div>
-</header>
-<main class="container dashboard workspace-page">
+<?php appHeader('workspaces'); ?>
+<main id="main-content" tabindex="-1" class="container dashboard workspace-page">
     <?php showFlash(); ?>
     <?php if ($error): ?><p class="notice error" role="alert"><?= escape($error) ?></p><?php endif; ?>
     <?php if (!$board): ?>
@@ -143,11 +135,11 @@ pageStart($board['name'] ?? 'Workspaces');
         <?php endforeach; ?>
     <?php else: ?>
         <?php $boardId = $board['id']; ?>
-        <p class="muted"><?= escape($board['workspace']) ?></p>
+        <p class="board-context"><a href="workspaces.php">Workspaces</a><span aria-hidden="true">/</span><?= escape($board['workspace']) ?></p>
         <h1><?= escape($board['name']) ?></h1>
         <?php if ($board['owned']): ?>
             <details class="editor-card workspace-group">
-                <summary>Share board</summary>
+                <summary>Share board<?= $board['members'] ? ' · ' . count($board['members']) : '' ?></summary>
                 <form method="post" class="workspace-inline">
                     <?php workspaceInputs('add_member', ['board_id' => $boardId]); ?>
                     <label>Member email<input type="email" name="email" required maxlength="254"></label>
@@ -165,7 +157,10 @@ pageStart($board['name'] ?? 'Workspaces');
         <div class="workspace-columns" tabindex="0" role="region" aria-label="Board lists">
             <?php foreach ($board['lists'] as $list): ?>
                 <section class="workspace-list" data-board-list="<?= escape($list['id']) ?>">
-                    <h2><?= escape($list['name']) ?></h2>
+                    <div class="list-heading">
+                        <h2><?= escape($list['name']) ?></h2>
+                        <span aria-label="<?= count($list['cards']) ?> cards"><?= count($list['cards']) ?></span>
+                    </div>
                     <details>
                         <summary>List settings</summary>
                         <form method="post" class="form-stack">
