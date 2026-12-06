@@ -131,3 +131,14 @@ select { appearance: none; padding-right: 2rem; background-image: linear-gradien
 .workspace-move > label { flex: 1 1 7rem; min-width: 0; }
 .workspace-move select { width: 100%; }
 .workspace-new-list { border: 1px dashed var(--border); background: transparent; }
+.workspace-card-heading { display: flex; justify-content: space-between; align-items: start; gap: .5rem; }
+.workspace-drag-handle { display: none; }
+.workspace-drag-enabled .workspace-drag-handle {
+    display: inline-grid; place-items: center; flex: 0 0 2rem; min-height: 2rem;
+    border-radius: .45rem; background: #f0e8fc; color: #503078; font-size: 1.25rem;
+    cursor: grab; touch-action: none; user-select: none;
+}
+.workspace-columns.workspace-dragging { scroll-snap-type: none; user-select: none; }
+.workspace-dragging, .workspace-dragging .workspace-drag-handle { cursor: grabbing; }
+.workspace-card-dragging { opacity: .5; }
+.workspace-drop-target { outline: 2px solid #7244b4; outline-offset: -2px; background: #e3d5f7; }

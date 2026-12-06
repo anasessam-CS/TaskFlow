@@ -1,6 +1,6 @@
 document.querySelectorAll('[data-confirm-delete]').forEach((form) => {
     form.addEventListener('submit', (event) => {
-        if (!window.confirm('Delete this task?')) {
+        if (!window.confirm(form.dataset.confirmDelete || 'Delete this task?')) {
             event.preventDefault();
         }
     });
@@ -21,4 +21,73 @@ if (password && confirmation) {
     };
     password.addEventListener('input', checkPasswords);
     confirmation.addEventListener('input', checkPasswords);
+}
+
+const boardColumns = document.querySelector('.workspace-columns');
+if (boardColumns) {
+    let drag = null;
+    boardColumns.classList.add('workspace-drag-enabled');
+
+    boardColumns.addEventListener('pointerdown', (event) => {
+        const handle = event.target.closest('[data-drag-handle]');
+        if (!handle || !event.isPrimary || event.button !== 0 || drag) {
+            return;
+        }
+        const card = handle.closest('[data-board-card]');
+        drag = {
+            handle, card, pointerId: event.pointerId,
+            source: card.closest('[data-board-list]'),
+            x: event.clientX, y: event.clientY, target: null, active: false,
+        };
+        handle.setPointerCapture(event.pointerId);
+    });
+
+    function setDropTarget(target) {
+        drag.target?.classList.remove('workspace-drop-target');
+        drag.target = target && target !== drag.source ? target : null;
+        drag.target?.classList.add('workspace-drop-target');
+    }
+
+    boardColumns.addEventListener('pointermove', (event) => {
+        if (!drag || drag.pointerId !== event.pointerId) {
+            return;
+        }
+        if (!drag.active && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) {
+            return;
+        }
+        drag.active = true;
+        drag.card.classList.add('workspace-card-dragging');
+        boardColumns.classList.add('workspace-dragging');
+        const edges = boardColumns.getBoundingClientRect();
+        if (event.clientX > edges.right - 38) {
+            boardColumns.scrollLeft += 24;
+        } else if (event.clientX < edges.left + 38) {
+            boardColumns.scrollLeft -= 24;
+        }
+        setDropTarget(document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-board-list]'));
+    });
+
+    function finishDrag(event) {
+        if (!drag || drag.pointerId !== event.pointerId) {
+            return;
+        }
+        if (drag.active && event.type === 'pointerup') {
+            setDropTarget(document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-board-list]'));
+        }
+        const target = event.type === 'pointerup' && drag.active ? drag.target : null;
+        const card = drag.card;
+        setDropTarget(null);
+        card.classList.remove('workspace-card-dragging');
+        boardColumns.classList.remove('workspace-dragging');
+        drag = null;
+        if (target) {
+            const form = card.querySelector('[data-move-card]');
+            form.elements.list_id.value = target.dataset.boardList;
+            form.requestSubmit();
+        }
+    }
+
+    boardColumns.addEventListener('pointerup', finishDrag);
+    boardColumns.addEventListener('pointercancel', finishDrag);
+    boardColumns.addEventListener('lostpointercapture', finishDrag);
 }

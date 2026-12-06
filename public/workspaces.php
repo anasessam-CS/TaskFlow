@@ -18,6 +18,7 @@ try {
             'create_board' => ['workspace_id', 'name'],
             'add_list' => ['board_id', 'name'],
             'rename_list' => ['board_id', 'list_id', 'name'],
+            'delete_list' => ['board_id', 'list_id'],
             'add_card' => ['board_id', 'list_id', 'name', 'description'],
             'edit_card' => ['board_id', 'card_id', 'name', 'description'],
             'move_card' => ['board_id', 'card_id', 'list_id'],
@@ -33,9 +34,15 @@ try {
         if (!$inputs) {
             throw new RuntimeException('Choose a valid action.');
         }
-        [$status, $data] = supabase('POST', '/rest/v1/rpc/taskflow_board_action', [
-            'operation' => $action, 'payload' => $payload,
-        ], $token);
+        if ($action === 'delete_list') {
+            [$status, $data] = supabase('POST', '/rest/v1/rpc/taskflow_delete_empty_list', [
+                'target_board' => $payload['board_id'], 'target_list' => $payload['list_id'],
+            ], $token);
+        } else {
+            [$status, $data] = supabase('POST', '/rest/v1/rpc/taskflow_board_action', [
+                'operation' => $action, 'payload' => $payload,
+            ], $token);
+        }
         if ($status >= 200 && $status < 300) {
             $destination = $data['board_id'] ?? '';
             flash('success', match ($action) {
@@ -43,6 +50,7 @@ try {
                 'create_board' => 'Board created.',
                 'add_list' => 'List added.',
                 'rename_list' => 'List renamed.',
+                'delete_list' => 'List deleted.',
                 'add_card' => 'Card added.',
                 'edit_card' => 'Card updated.',
                 'move_card' => 'Card moved.',
@@ -59,7 +67,10 @@ try {
                 : 'This item is no longer available.',
             '23514' => 'Check the name, title or description length.',
             '23503', '22P02' => 'Choose a valid item on this board.',
-            'PGRST202' => 'Apply the workspace migration to enable boards.',
+            'P0001' => 'Move the cards to another list before deleting this list.',
+            'PGRST202' => $action === 'delete_list'
+                ? 'Apply database migration 004_delete_empty_lists.sql to enable list deletion.'
+                : 'Apply the workspace migration to enable boards.',
             default => 'Could not save the change. Please try again.',
         });
         $destination = $payload['board_id'] ?? '';
@@ -153,20 +164,31 @@ pageStart($board['name'] ?? 'Workspaces');
         <?php endif; ?>
         <div class="workspace-columns" tabindex="0" role="region" aria-label="Board lists">
             <?php foreach ($board['lists'] as $list): ?>
-                <section class="workspace-list">
+                <section class="workspace-list" data-board-list="<?= escape($list['id']) ?>">
                     <h2><?= escape($list['name']) ?></h2>
                     <details>
-                        <summary>Rename list</summary>
+                        <summary>List settings</summary>
                         <form method="post" class="form-stack">
                             <?php workspaceInputs('rename_list', ['board_id' => $boardId, 'list_id' => $list['id']]); ?>
                             <label>List name<input required maxlength="80" name="name" value="<?= escape($list['name']) ?>"></label>
                             <button class="button secondary">Save name</button>
                         </form>
+                        <?php if ($list['cards']): ?>
+                            <p class="muted">Move the cards to another list before deleting this list.</p>
+                        <?php else: ?>
+                            <form method="post" class="workspace-delete" data-confirm-delete="Delete this empty list?">
+                                <?php workspaceInputs('delete_list', ['board_id' => $boardId, 'list_id' => $list['id']]); ?>
+                                <button class="button danger">Delete list</button>
+                            </form>
+                        <?php endif; ?>
                     </details>
                     <?php foreach ($list['cards'] as $card): ?>
                         <?php $cardIds = ['board_id' => $boardId, 'card_id' => $card['id']]; ?>
-                        <article class="workspace-card">
-                            <h3><?= escape($card['title']) ?></h3>
+                        <article class="workspace-card" data-board-card>
+                            <div class="workspace-card-heading">
+                                <h3><?= escape($card['title']) ?></h3>
+                                <span class="workspace-drag-handle" data-drag-handle aria-hidden="true" title="Drag to another list">⠿</span>
+                            </div>
                             <?php if ($card['description'] !== ''): ?><p class="workspace-description"><?= escape($card['description']) ?></p><?php endif; ?>
                             <details>
                                 <summary>Edit card</summary>
@@ -180,21 +202,21 @@ pageStart($board['name'] ?? 'Workspaces');
                                     <?php workspaceInputs('delete_card', $cardIds); ?>
                                     <button class="button danger">Delete card</button>
                                 </form>
+                                <form method="post" class="workspace-move" data-move-card>
+                                    <?php workspaceInputs('move_card', $cardIds); ?>
+                                    <label>Move to
+                                        <select name="list_id" required>
+                                            <option value="">Choose a list</option>
+                                            <?php foreach ($board['lists'] as $destination): ?>
+                                                <?php if ($destination['id'] !== $list['id']): ?>
+                                                    <option value="<?= escape($destination['id']) ?>"><?= escape($destination['name']) ?></option>
+                                                <?php endif; ?>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </label>
+                                    <button class="button secondary">Move</button>
+                                </form>
                             </details>
-                            <form method="post" class="workspace-move">
-                                <?php workspaceInputs('move_card', $cardIds); ?>
-                                <label>Move to
-                                    <select name="list_id" required>
-                                        <option value="">Choose a list</option>
-                                        <?php foreach ($board['lists'] as $destination): ?>
-                                            <?php if ($destination['id'] !== $list['id']): ?>
-                                                <option value="<?= escape($destination['id']) ?>"><?= escape($destination['name']) ?></option>
-                                            <?php endif; ?>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </label>
-                                <button class="button secondary">Move</button>
-                            </form>
                         </article>
                     <?php endforeach; ?>
                     <details class="workspace-add-card">
