@@ -103,3 +103,21 @@ document.querySelectorAll('[data-password-toggle]').forEach((button) => {
         button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
     });
 });
+
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (event.defaultPrevented) {
+        return;
+    }
+    if (form.getAttribute('aria-busy') === 'true') {
+        event.preventDefault();
+        return;
+    }
+    form.setAttribute('aria-busy', 'true');
+});
+
+window.addEventListener('pageshow', () => {
+    document.querySelectorAll('form[aria-busy="true"]').forEach((form) => {
+        form.removeAttribute('aria-busy');
+    });
+});

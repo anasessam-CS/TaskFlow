@@ -110,4 +110,4 @@ On Bash, set the same variables with `export` before running Maven. Tests that r
 
 ## Shared workspaces
 
-Create workspaces and Kanban boards, organize cards in lists, and share individual boards with confirmed TaskFlow users. Apply migration 003 to enable the feature. [Workspace setup and verification](docs/workspaces.md)
+Create workspaces and Kanban boards, organize cards in lists, and share individual boards with confirmed TaskFlow users. Apply migrations 003–005 to enable boards, empty-list deletion, and board labels. The admin dashboard includes controls for workspace navigation and label visibility. [Workspace setup and verification](docs/workspaces.md)

@@ -58,23 +58,33 @@ try {
 
 pageStart('Admin dashboard');
 ?>
-<?php appHeader('admin', true); ?>
+<?php appHeader('admin', true, $settings['visibility']['show_workspaces'] ?? true); ?>
 <main id="main-content" tabindex="-1" class="container dashboard">
     <h1>Admin dashboard</h1>
     <?php showFlash(); ?>
     <section class="editor-card admin-section" aria-labelledby="visibility-title">
         <h2 id="visibility-title">Dashboard visibility</h2>
-        <p class="muted">Choose what appears on the task dashboard for all users.</p>
+        <p class="muted">Manage the controls users see in TaskFlow.</p>
         <form method="post" action="admin.php" class="form-stack">
             <?php csrfInput(); ?>
-            <div class="admin-options">
-                <?php foreach ($options as $option => $label): ?>
-                    <label class="admin-option">
-                        <input type="checkbox" name="<?= escape($option) ?>" value="1" <?= $settings['visibility'][$option] ? 'checked' : '' ?>>
-                        <?= escape($label) ?>
-                    </label>
-                <?php endforeach; ?>
-            </div>
+            <?php foreach (['Personal tasks' => array_diff(array_keys($options), WORKSPACE_OPTIONS),
+                             'Workspaces' => array_intersect(WORKSPACE_OPTIONS, array_keys($options))] as $group => $keys): ?>
+                <?php if (!$keys) { continue; } ?>
+                <fieldset class="admin-fieldset">
+                    <legend><?= escape($group) ?></legend>
+                    <?php if ($group === 'Workspaces'): ?>
+                        <p class="field-note">These switches control visibility. Board access is managed by the board owner.</p>
+                    <?php endif; ?>
+                    <div class="admin-options">
+                        <?php foreach ($keys as $option): ?>
+                            <label class="admin-option">
+                                <input type="checkbox" name="<?= escape($option) ?>" value="1" <?= $settings['visibility'][$option] ? 'checked' : '' ?>>
+                                <?= escape($options[$option]) ?>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                </fieldset>
+            <?php endforeach; ?>
             <div class="form-actions"><button class="button primary">Save changes</button></div>
         </form>
     </section>

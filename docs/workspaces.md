@@ -14,3 +14,9 @@ Members can add and rename lists and manage cards on boards shared with them. Th
 2. As the invited account, confirm the shared board appears and the other board stays inaccessible, including by direct URL.
 3. Add and edit a card, move it to **Doing**, refresh, and verify the card is still in that list.
 4. Remove access as the owner. Verify that the invited account can no longer open the board.
+
+## Use labels
+
+Run [migration 005](../database/migrations/005_workspace_labels.sql) after migration 004. Open a board and choose **Manage labels** to create, rename, recolor, or delete its labels. Board members can apply or remove existing labels from a card using **Labels**. Use **Filter by label** to show matching cards across the board. Labels stay attached when you move a card.
+
+The **Workspaces** section in **Admin dashboard** controls the navigation link and label controls for all users. These preferences affect presentation. Board membership and access are still managed by board owners.

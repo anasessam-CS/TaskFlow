@@ -45,7 +45,7 @@ if ($query !== '') {
 $name = $_SESSION['auth']['name'];
 pageStart('Dashboard');
 ?>
-<?php appHeader('tasks', $isAdmin); ?>
+<?php appHeader('tasks', $isAdmin, $settings['visibility']['show_workspaces'] ?? true); ?>
 <main id="main-content" tabindex="-1" class="container dashboard">
     <div class="page-heading">
         <div>
@@ -87,7 +87,7 @@ pageStart('Dashboard');
         <?php if ($query !== '' && !$visibleTasks): ?>
             <div class="empty"><h3>No matching tasks</h3><p class="muted">Try a different search term.</p></div>
         <?php elseif (!$tasks): ?>
-            <div class="empty"><span class="brand-mark" aria-hidden="true">✓</span><h3>No tasks yet</h3><?php if ($visibility['show_create']): ?><p class="muted">Add your first task to get started.</p><?php endif; ?></div>
+            <div class="empty"><span class="brand-mark" aria-hidden="true"></span><h3>No tasks yet</h3><?php if ($visibility['show_create']): ?><p class="muted">Add your first task to get started.</p><?php endif; ?></div>
         <?php else: ?>
             <ul class="task-list">
             <?php foreach ($visibleTasks as $task): ?>

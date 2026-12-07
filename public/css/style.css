@@ -187,7 +187,7 @@ select {
     flex: 0 0 min(18rem, 85%); min-width: 0; padding: .8rem; background: #eeebf3;
     border: 1px solid #ddd6e7; border-top: 3px solid #9274c0; border-radius: .65rem; scroll-snap-align: start;
 }
-.list-heading { display: flex; align-items: start; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
+.list-heading { position: relative; display: flex; align-items: start; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
 .list-heading span { color: var(--muted); font-size: .875rem; font-weight: 750; font-variant-numeric: tabular-nums; }
 .workspace-list h2 { overflow-wrap: anywhere; }
 .workspace-list .form-stack { margin-top: .6rem; gap: .55rem; }
@@ -226,4 +226,76 @@ select {
 @media (max-width: 410px) {
     .page-heading { flex-direction: column; align-items: flex-start; }
     .form-columns { grid-template-columns: 1fr; }
+}
+
+/* Workspace controls and shared interaction states */
+:root {
+    --space-2: .5rem;
+    --space-3: .75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --surface-tint: #f8f6fb;
+    --control-transition: 140ms ease;
+}
+
+.visually-hidden {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.brand-mark::before {
+    content: ""; width: .55rem; height: .32rem; margin-top: -.14rem;
+    border: 2px solid currentColor; border-block-start: 0; border-inline-end: 0; transform: rotate(-45deg);
+}
+.button, .app-nav a, input, select, textarea, .workspace-board-link {
+    transition: background-color var(--control-transition), border-color var(--control-transition), box-shadow var(--control-transition);
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible { border-color: var(--focus); }
+form[aria-busy="true"] button[type="submit"], form[aria-busy="true"] button:not([type]) { cursor: progress; opacity: .68; }
+.field-note { color: var(--muted); font-size: .875rem; margin-block: var(--space-2); }
+
+.admin-fieldset { min-width: 0; margin: 0; padding: 0 0 var(--space-3); border: 0; }
+.admin-fieldset + .admin-fieldset { padding-top: var(--space-2); }
+.admin-fieldset legend { padding: 0; font-weight: 800; }
+.admin-option:has(input:checked) { color: var(--purple-hover); }
+
+.workspace-heading { margin-bottom: var(--space-4); }
+.workspace-empty {
+    margin-top: var(--space-4); padding: var(--space-4);
+    border: 1px dashed var(--border); border-radius: var(--radius); background: var(--surface-tint);
+}
+.board-tools {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start;
+    gap: var(--space-3); margin-top: var(--space-4);
+}
+.board-tools > .editor-card { padding: var(--space-3) var(--space-4); margin: 0; min-width: 0; }
+.board-tools > .board-filter { grid-column: 1 / -1; }
+.board-tools summary { display: list-item; min-height: 2rem; font-size: .875rem; font-weight: 800; }
+.board-tools details[open] > summary { margin-bottom: var(--space-2); }
+.board-label-panel .workspace-inline { margin-top: var(--space-2); }
+.board-label-panel .workspace-inline > label { flex-basis: 8rem; }
+.board-label-row { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border); }
+.board-label-row summary { overflow-wrap: anywhere; }
+.card-labels, .card-label-assignment { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
+.card-labels { margin-top: var(--space-2); }
+.card-label-assignment { justify-content: space-between; margin-top: var(--space-2); }
+.label-chip {
+    display: inline-block; padding: .12rem .45rem; border-radius: .3rem; max-width: 100%;
+    overflow-wrap: anywhere; font-size: .875rem; font-weight: 750; line-height: 1.45;
+    color: #3f344a; background: #edeaf1;
+}
+.label-plum { color: #512981; background: #f0e3fd; }
+.label-blue { color: #204584; background: #e1ebfd; }
+.label-green { color: #19583a; background: #def3e6; }
+.label-amber { color: #693d08; background: #ffedc8; }
+.label-rose { color: #812742; background: #fbe2eb; }
+.label-gray { color: #3f344a; background: #edeaf1; }
+.workspace-drag-handle span {
+    width: 1rem; height: 1rem;
+    background: radial-gradient(circle, currentColor 1px, transparent 1.6px) 0 0 / .5rem .333rem;
+}
+@media (max-width: 670px) {
+    .board-tools { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .button, .app-nav a, input, select, textarea, .workspace-board-link { transition: none; }
 }

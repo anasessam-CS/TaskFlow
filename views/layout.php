@@ -18,10 +18,10 @@ function pageStart(string $title, string $class = ''): void
 
 function brand(): void
 {
-    echo '<span class="brand"><span class="brand-mark" aria-hidden="true">✓</span>TaskFlow</span>';
+    echo '<span class="brand"><span class="brand-mark" aria-hidden="true"></span>TaskFlow</span>';
 }
 
-function appHeader(string $current, bool $isAdmin = false): void
+function appHeader(string $current, bool $isAdmin = false, bool $showWorkspaces = true): void
 {
     ?>
 <header class="topbar">
@@ -29,7 +29,9 @@ function appHeader(string $current, bool $isAdmin = false): void
         <a href="dashboard.php" class="brand-link"><?php brand(); ?></a>
         <nav class="app-nav" aria-label="Main navigation">
             <a href="dashboard.php" <?= $current === 'tasks' ? 'aria-current="page"' : '' ?>>My tasks</a>
+            <?php if ($showWorkspaces): ?>
             <a href="workspaces.php" <?= $current === 'workspaces' ? 'aria-current="page"' : '' ?>>Workspaces</a>
+            <?php endif; ?>
             <?php if ($isAdmin): ?>
                 <a href="admin.php" <?= $current === 'admin' ? 'aria-current="page"' : '' ?>>Admin dashboard</a>
             <?php endif; ?>

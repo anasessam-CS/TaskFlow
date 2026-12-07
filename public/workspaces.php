@@ -2,11 +2,21 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../config/bootstrap.php';
 require_once __DIR__ . '/../views/layout.php';
+require_once __DIR__ . '/../config/dashboard.php';
+require_once __DIR__ . '/../views/board-labels.php';
 
 $token = requireUser();
 $selected = $_GET['board'] ?? '';
 $selected = is_string($selected) && uuid($selected) ? $selected : null;
+$navigation = navigationSettings($token);
+$labelsEnabled = $navigation['visibility']['show_board_labels'] ?? false;
+$filter = $_GET['label'] ?? '';
+$filter = $labelsEnabled && is_string($filter) && uuid($filter) ? $filter : '';
+$labelActions = ['create_label', 'edit_label', 'delete_label', 'attach_label', 'detach_label'];
 $error = null;
+$labelError = false;
+$labels = [];
+$assignments = [];
 $workspaces = [];
 $board = null;
 try {
@@ -25,6 +35,10 @@ try {
             'delete_card' => ['board_id', 'card_id'],
             'add_member' => ['board_id', 'email'],
             'remove_member' => ['board_id', 'member_id'],
+            'create_label' => ['board_id', 'name', 'color'],
+            'edit_label' => ['board_id', 'label_id', 'name', 'color'],
+            'delete_label' => ['board_id', 'label_id'],
+            'attach_label', 'detach_label' => ['board_id', 'card_id', 'label_id'],
             default => [],
         };
         $payload = [];
@@ -32,18 +46,28 @@ try {
             $payload[$input] = trim(field($input));
         }
         if (!$inputs) {
-            throw new RuntimeException('Choose a valid action.');
+            flash('error', 'Choose a valid action.');
+            redirect(boardLocation($selected ?? '', $filter));
+        }
+        $isLabelAction = in_array($action, $labelActions, true);
+        if ($isLabelAction && !$labelsEnabled) {
+            flash('error', 'Board labels are currently hidden.');
+            redirect(boardLocation($payload['board_id']));
+        }
+        if (in_array($action, ['create_label', 'edit_label', 'add_card', 'edit_card', 'create_workspace', 'create_board', 'add_list', 'rename_list'], true)) {
+            $_SESSION['workspace_draft'] = ['action' => $action, 'fields' => $payload];
         }
         if ($action === 'delete_list') {
             [$status, $data] = supabase('POST', '/rest/v1/rpc/taskflow_delete_empty_list', [
                 'target_board' => $payload['board_id'], 'target_list' => $payload['list_id'],
             ], $token);
         } else {
-            [$status, $data] = supabase('POST', '/rest/v1/rpc/taskflow_board_action', [
+            [$status, $data] = supabase('POST', '/rest/v1/rpc/' . ($isLabelAction ? 'taskflow_label_action' : 'taskflow_board_action'), [
                 'operation' => $action, 'payload' => $payload,
             ], $token);
         }
         if ($status >= 200 && $status < 300) {
+            unset($_SESSION['workspace_draft']);
             $destination = $data['board_id'] ?? '';
             flash('success', match ($action) {
                 'create_workspace' => 'Workspace created.',
@@ -57,15 +81,21 @@ try {
                 'delete_card' => 'Card deleted.',
                 'add_member' => 'Board shared.',
                 'remove_member' => 'Member removed.',
+                'create_label' => 'Label created.',
+                'edit_label' => 'Label updated.',
+                'delete_label' => 'Label deleted.',
+                'attach_label' => 'Label added to card.',
+                'detach_label' => 'Label removed from card.',
             });
-            redirect('workspaces.php' . (uuid($destination) ? '?board=' . $destination : ''));
+            redirect(boardLocation($destination, $action === 'add_card' ? '' : $filter));
         }
         flash('error', match ($data['code'] ?? '') {
             '42501' => 'You do not have permission to make this change.',
             'P0002' => $action === 'add_member'
                 ? 'Enter the email of a confirmed TaskFlow account other than your own.'
                 : 'This item is no longer available.',
-            '23514' => 'Check the name, title or description length.',
+            '23505' => 'A label with this name already exists on this board.',
+            '23514', '23502' => 'Check the name, title, description or color.',
             '23503', '22P02' => 'Choose a valid item on this board.',
             'P0001' => 'Move the cards to another list before deleting this list.',
             'PGRST202' => $action === 'delete_list'
@@ -74,7 +104,7 @@ try {
             default => 'Could not save the change. Please try again.',
         });
         $destination = $payload['board_id'] ?? '';
-        redirect('workspaces.php' . (uuid($destination) ? '?board=' . $destination : ''));
+        redirect(boardLocation($destination, $filter));
     }
 
     [$status, $data] = supabase('POST', '/rest/v1/rpc/taskflow_workspaces', ['selected_board' => $selected], $token);
@@ -85,13 +115,56 @@ try {
     }
     $workspaces = $data['workspaces'] ?? [];
     $board = $data['board'] ?? null;
+    if ($board && $labelsEnabled) {
+        try {
+            [$labelStatus, $labelData] = supabase('POST', '/rest/v1/rpc/taskflow_board_labels', [
+                'target_board' => $board['id'],
+            ], $token);
+            $labelError = $labelStatus !== 200;
+            $labels = array_column($labelData['labels'] ?? [], null, 'id');
+            $assignments = $labelData['assignments'] ?? [];
+        } catch (RuntimeException) {
+            $labelError = true;
+        }
+        if (!isset($labels[$filter])) {
+            $filter = '';
+        }
+    }
     if ($selected !== null && $board === null) {
         http_response_code(404);
         $error = 'Board not found or you do not have access.';
     }
 } catch (RuntimeException $exception) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        flash('error', $exception->getMessage());
+        redirect(boardLocation($payload['board_id'] ?? '', $filter));
+    }
     http_response_code(503);
     $error = $exception->getMessage();
+}
+
+$draft = $_SESSION['workspace_draft'] ?? [];
+unset($_SESSION['workspace_draft']);
+
+function boardLocation(string $boardId, string $label = ''): string
+{
+    return 'workspaces.php' . (uuid($boardId)
+        ? '?board=' . $boardId . ($label !== '' ? '&label=' . $label : '')
+        : '');
+}
+
+function formDraft(array $draft, string $action, array $ids = []): array
+{
+    if (($draft['action'] ?? '') !== $action) {
+        return [];
+    }
+    $fields = $draft['fields'];
+    foreach ($ids as $key => $id) {
+        if (($fields[$key] ?? null) !== $id) {
+            return [];
+        }
+    }
+    return $fields;
 }
 
 function workspaceInputs(string $operation, array $values = []): void
@@ -104,17 +177,24 @@ function workspaceInputs(string $operation, array $values = []): void
 
 pageStart($board['name'] ?? 'Workspaces');
 ?>
-<?php appHeader('workspaces'); ?>
+<?php appHeader('workspaces', $navigation['is_admin'], $navigation['visibility']['show_workspaces'] ?? true); ?>
 <main id="main-content" tabindex="-1" class="container dashboard workspace-page">
     <?php showFlash(); ?>
     <?php if ($error): ?><p class="notice error" role="alert"><?= escape($error) ?></p><?php endif; ?>
     <?php if (!$board): ?>
-        <h1>Workspaces</h1>
+        <div class="workspace-heading">
+            <h1>Workspaces</h1>
+            <p class="muted">Your boards and boards shared with you.</p>
+        </div>
+        <?php $workspaceDraft = formDraft($draft, 'create_workspace'); ?>
         <form method="post" class="workspace-inline editor-card">
             <?php workspaceInputs('create_workspace'); ?>
-            <label>Workspace name<input required maxlength="80" name="name" placeholder="e.g. University projects"></label>
+            <label>Workspace name<input required maxlength="80" name="name" placeholder="e.g. University projects" value="<?= escape($workspaceDraft['name'] ?? '') ?>"></label>
             <button class="button primary">Create workspace</button>
         </form>
+        <?php if (!$workspaces && !$error): ?>
+            <p class="workspace-empty muted">Create a workspace above to set up your first board.</p>
+        <?php endif; ?>
         <?php foreach ($workspaces as $workspace): ?>
             <section class="editor-card workspace-group">
                 <h2><?= escape($workspace['name']) ?></h2>
@@ -125,9 +205,10 @@ pageStart($board['name'] ?? 'Workspaces');
                     <?php endforeach; ?>
                 </div>
                 <?php if ($workspace['owned']): ?>
+                    <?php $boardDraft = formDraft($draft, 'create_board', ['workspace_id' => $workspace['id']]); ?>
                     <form method="post" class="workspace-inline">
                         <?php workspaceInputs('create_board', ['workspace_id' => $workspace['id']]); ?>
-                        <label>Board name<input required maxlength="80" name="name"></label>
+                        <label>Board name<input required maxlength="80" name="name" value="<?= escape($boardDraft['name'] ?? '') ?>"></label>
                         <button class="button secondary">Create board</button>
                     </form>
                 <?php endif; ?>
@@ -137,6 +218,7 @@ pageStart($board['name'] ?? 'Workspaces');
         <?php $boardId = $board['id']; ?>
         <p class="board-context"><a href="workspaces.php">Workspaces</a><span aria-hidden="true">/</span><?= escape($board['workspace']) ?></p>
         <h1><?= escape($board['name']) ?></h1>
+        <div class="board-tools">
         <?php if ($board['owned']): ?>
             <details class="editor-card workspace-group">
                 <summary>Share board<?= $board['members'] ? ' · ' . count($board['members']) : '' ?></summary>
@@ -146,7 +228,7 @@ pageStart($board['name'] ?? 'Workspaces');
                     <button class="button secondary">Add member</button>
                 </form>
                 <?php foreach ($board['members'] as $member): ?>
-                    <form method="post" class="workspace-member">
+                    <form method="post" class="workspace-member" data-confirm-delete="Remove this member’s access to the board?">
                         <?php workspaceInputs('remove_member', ['board_id' => $boardId, 'member_id' => $member['id']]); ?>
                         <span><?= escape($member['email'] ?? '') ?></span>
                         <button class="button secondary">Remove</button>
@@ -154,18 +236,73 @@ pageStart($board['name'] ?? 'Workspaces');
                 <?php endforeach; ?>
             </details>
         <?php endif; ?>
+        <?php if ($labelsEnabled && !$labelError): ?>
+            <?php if ($board['owned']): ?>
+                <?php $newLabel = formDraft($draft, 'create_label', ['board_id' => $boardId]); ?>
+                <details class="editor-card board-label-panel" <?= $newLabel || ($draft['action'] ?? '') === 'edit_label' ? 'open' : '' ?>>
+                    <summary>Manage labels</summary>
+                    <form method="post" class="workspace-inline">
+                        <?php workspaceInputs('create_label', ['board_id' => $boardId]); ?>
+                        <?php labelFields($newLabel['name'] ?? '', $newLabel['color'] ?? 'plum'); ?>
+                        <button class="button primary">Create label</button>
+                    </form>
+                    <?php foreach ($labels as $label): ?>
+                        <?php $labelIds = ['board_id' => $boardId, 'label_id' => $label['id']]; ?>
+                        <?php $labelDraft = formDraft($draft, 'edit_label', $labelIds); ?>
+                        <details class="board-label-row" <?= $labelDraft ? 'open' : '' ?>>
+                            <summary><?php labelChip($label); ?></summary>
+                            <form method="post" class="workspace-inline">
+                                <?php workspaceInputs('edit_label', $labelIds); ?>
+                                <?php labelFields($labelDraft['name'] ?? $label['name'], $labelDraft['color'] ?? $label['color']); ?>
+                                <button class="button secondary">Save label</button>
+                            </form>
+                            <form method="post" class="workspace-delete" data-confirm-delete="Delete this label from the board and its cards?">
+                                <?php workspaceInputs('delete_label', $labelIds); ?>
+                                <button class="button danger">Delete label</button>
+                            </form>
+                        </details>
+                    <?php endforeach; ?>
+                </details>
+            <?php endif; ?>
+            <?php if ($labels): ?>
+                <form method="get" class="board-filter workspace-inline">
+                    <input type="hidden" name="board" value="<?= escape($boardId) ?>">
+                    <label>Filter by label
+                        <select name="label">
+                            <option value="">All labels</option>
+                            <?php foreach ($labels as $label): ?>
+                                <option value="<?= escape($label['id']) ?>" <?= $filter === $label['id'] ? 'selected' : '' ?>><?= escape($label['name']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <button class="button secondary">Filter</button>
+                    <?php if ($filter !== ''): ?><a class="button secondary" href="<?= escape(boardLocation($boardId)) ?>">Clear</a><?php endif; ?>
+                </form>
+            <?php endif; ?>
+        <?php elseif ($labelError): ?>
+            <p class="notice error" role="alert">Labels are unavailable. You can still work with cards and lists.</p>
+        <?php endif; ?>
+        </div>
         <div class="workspace-columns" tabindex="0" role="region" aria-label="Board lists">
             <?php foreach ($board['lists'] as $list): ?>
+                <?php
+                $listIds = ['board_id' => $boardId, 'list_id' => $list['id']];
+                $listDraft = formDraft($draft, 'rename_list', $listIds);
+                $cardDraft = formDraft($draft, 'add_card', $listIds);
+                $visibleCards = $filter === '' ? $list['cards'] : array_filter(
+                    $list['cards'], static fn (array $card): bool => in_array($filter, $assignments[$card['id']] ?? [], true)
+                );
+                ?>
                 <section class="workspace-list" data-board-list="<?= escape($list['id']) ?>">
                     <div class="list-heading">
                         <h2><?= escape($list['name']) ?></h2>
-                        <span aria-label="<?= count($list['cards']) ?> cards"><?= count($list['cards']) ?></span>
+                        <span><?= count($visibleCards) ?><span class="visually-hidden"> cards<?= $filter !== '' ? ' matching the label' : '' ?></span></span>
                     </div>
-                    <details>
+                    <details <?= $listDraft ? 'open' : '' ?>>
                         <summary>List settings</summary>
                         <form method="post" class="form-stack">
                             <?php workspaceInputs('rename_list', ['board_id' => $boardId, 'list_id' => $list['id']]); ?>
-                            <label>List name<input required maxlength="80" name="name" value="<?= escape($list['name']) ?>"></label>
+                            <label>List name<input required maxlength="80" name="name" value="<?= escape($listDraft['name'] ?? $list['name']) ?>"></label>
                             <button class="button secondary">Save name</button>
                         </form>
                         <?php if ($list['cards']): ?>
@@ -177,20 +314,31 @@ pageStart($board['name'] ?? 'Workspaces');
                             </form>
                         <?php endif; ?>
                     </details>
-                    <?php foreach ($list['cards'] as $card): ?>
-                        <?php $cardIds = ['board_id' => $boardId, 'card_id' => $card['id']]; ?>
+                    <?php if (!$visibleCards && $filter !== ''): ?><p class="field-note">No cards with this label.</p><?php endif; ?>
+                    <?php foreach ($visibleCards as $card): ?>
+                        <?php
+                        $cardIds = ['board_id' => $boardId, 'card_id' => $card['id']];
+                        $editDraft = formDraft($draft, 'edit_card', $cardIds);
+                        $assigned = array_intersect_key($labels, array_fill_keys($assignments[$card['id']] ?? [], true));
+                        $available = array_diff_key($labels, $assigned);
+                        ?>
                         <article class="workspace-card" data-board-card>
                             <div class="workspace-card-heading">
                                 <h3><?= escape($card['title']) ?></h3>
-                                <span class="workspace-drag-handle" data-drag-handle aria-hidden="true" title="Drag to another list">⠿</span>
+                                <span class="workspace-drag-handle" data-drag-handle aria-hidden="true" title="Drag to another list"><span></span></span>
                             </div>
+                            <?php if ($assigned): ?>
+                                <div class="card-labels" aria-label="Card labels" role="group">
+                                    <?php foreach ($assigned as $label) { labelChip($label); } ?>
+                                </div>
+                            <?php endif; ?>
                             <?php if ($card['description'] !== ''): ?><p class="workspace-description"><?= escape($card['description']) ?></p><?php endif; ?>
-                            <details>
+                            <details <?= $editDraft ? 'open' : '' ?>>
                                 <summary>Edit card</summary>
                                 <form method="post" class="form-stack">
                                     <?php workspaceInputs('edit_card', $cardIds); ?>
-                                    <label>Title<input required maxlength="120" name="name" value="<?= escape($card['title']) ?>"></label>
-                                    <label>Description<textarea name="description" maxlength="2000"><?= escape($card['description']) ?></textarea></label>
+                                    <label>Title<input required maxlength="120" name="name" value="<?= escape($editDraft['name'] ?? $card['title']) ?>"></label>
+                                    <label>Description<textarea name="description" maxlength="2000"><?= escape($editDraft['description'] ?? $card['description']) ?></textarea></label>
                                     <button class="button secondary">Save card</button>
                                 </form>
                                 <form method="post" class="workspace-delete" data-confirm-delete>
@@ -212,24 +360,51 @@ pageStart($board['name'] ?? 'Workspaces');
                                     <button class="button secondary">Move</button>
                                 </form>
                             </details>
+                            <?php if ($labels): ?>
+                                <details class="card-label-controls">
+                                    <summary>Labels</summary>
+                                    <?php foreach ($assigned as $label): ?>
+                                        <form method="post" class="card-label-assignment">
+                                            <?php workspaceInputs('detach_label', $cardIds + ['label_id' => $label['id']]); ?>
+                                            <?php labelChip($label); ?>
+                                            <button class="button secondary" aria-label="Remove label <?= escape($label['name']) ?>">Remove</button>
+                                        </form>
+                                    <?php endforeach; ?>
+                                    <?php if ($available): ?>
+                                        <form method="post" class="form-stack">
+                                            <?php workspaceInputs('attach_label', $cardIds); ?>
+                                            <label>Add a label
+                                                <select name="label_id" required>
+                                                    <option value="">Choose a label</option>
+                                                    <?php foreach ($available as $label): ?>
+                                                        <option value="<?= escape($label['id']) ?>"><?= escape($label['name']) ?></option>
+                                                    <?php endforeach; ?>
+                                                </select>
+                                            </label>
+                                            <button class="button secondary">Add label</button>
+                                        </form>
+                                    <?php endif; ?>
+                                </details>
+                            <?php endif; ?>
                         </article>
                     <?php endforeach; ?>
-                    <details class="workspace-add-card">
+                    <details class="workspace-add-card" <?= $cardDraft ? 'open' : '' ?>>
                         <summary>Add card</summary>
                         <form method="post" class="form-stack">
                             <?php workspaceInputs('add_card', ['board_id' => $boardId, 'list_id' => $list['id']]); ?>
-                            <label>Title<input required maxlength="120" name="name"></label>
-                            <label>Description<textarea maxlength="2000" name="description"></textarea></label>
+                            <label>Title<input required maxlength="120" name="name" value="<?= escape($cardDraft['name'] ?? '') ?>"></label>
+                            <label>Description<textarea maxlength="2000" name="description"><?= escape($cardDraft['description'] ?? '') ?></textarea></label>
                             <button class="button primary">Add card</button>
                         </form>
                     </details>
                 </section>
             <?php endforeach; ?>
+            <?php $newList = formDraft($draft, 'add_list', ['board_id' => $boardId]); ?>
             <section class="workspace-list workspace-new-list">
                 <h2>Add a list</h2>
                 <form method="post" class="form-stack">
                     <?php workspaceInputs('add_list', ['board_id' => $boardId]); ?>
-                    <label>List name<input required maxlength="80" name="name"></label>
+                    <label>List name<input required maxlength="80" name="name" value="<?= escape($newList['name'] ?? '') ?>"></label>
                     <button class="button secondary">Add list</button>
                 </form>
             </section>

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/bootstrap.php';
 require_once __DIR__ . '/../views/layout.php';
+require_once __DIR__ . '/../config/dashboard.php';
 $token = requireUser();
 $id = $_GET['id'] ?? '';
 $editing = $id !== '';
@@ -26,9 +27,10 @@ if ($input && $input['id'] === $id) {
     $task = $input['fields'];
 }
 $title = $editing ? 'Edit task' : 'New task';
+$navigation = navigationSettings($token);
 pageStart($title);
 ?>
-<?php appHeader('tasks'); ?>
+<?php appHeader('tasks', $navigation['is_admin'], $navigation['visibility']['show_workspaces'] ?? true); ?>
 <main id="main-content" tabindex="-1" class="container editor">
     <h1><?= escape($title) ?></h1>
 
